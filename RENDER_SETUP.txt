@@ -1,0 +1,4 @@
+Extract this ZIP into the root of your GitHub repository.
+Web Service: Docker, branch main, root directory blank, Dockerfile path ./Dockerfile, health check / if requested.
+Alternatively Static Site: root blank, build command echo ready, publish directory .
+Optional multiplayer relay is not deployed by this Dockerfile.
