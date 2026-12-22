@@ -18,7 +18,15 @@ Checkpoint 11 added readiness, crew calls, on-foot rally markers, deck avatars a
 
 Checkpoint 12 added versioned crew updates, input deduplication, monitoring and rendering changes. The development build has its own console and isolated save keys.
 
-## Verification record
+## Flight Update 01
+
+This release adds the larger cruiser, separate Quest movement and turning controls, manual entry from free flight, speed-based impacts and a 3D Vesper encounter.
+
+- Node regression checks include Mercury and Venus entry at three simulation rates, cruise, warp, overdrive, independent translation and rotation, and continuous motion at ejection.
+- Local Chromium with simulated controller input exercised both landings, braking, opening the hatch, walking, relaunch, impacts, respawn, deck travel and both Vesper outcomes. A separate three-client PeerJS run checked shared mining, the Venus crash, Mercury touchdown, the airlock, crew strafing and ejection. Rendering was skipped during the fast input and network tests. Visual checks used software WebGL separately.
+- The new controls and performance still need a physical Quest playtest. The Render service and public network were not used for these tests.
+
+## Earlier verification record
 
 - Automated Node checks covered flight, navigation, hazards, planetary exploration, docking, gear, salvage, all five bosses, markets and crew stations. Network tests covered duplicates, out-of-order delivery, an intentional mismatch followed by recovery, skipped snapshots at a simulated 20 percent loss rate and synthetic 220 ms intervals. These were deterministic simulations.
 - Three local Chromium clients with PeerJS and a local relay exercised ready checks, shared ore and repairs, crew positions and crouching, a landing, a regroup marker and a captain leaving and rejoining. Both guests reported zero sampled mismatches during that run. Networking tests suppressed continuous rendering.

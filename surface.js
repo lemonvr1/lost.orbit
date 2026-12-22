@@ -5,19 +5,7 @@ rig.add(fieldScreen)
 fieldScreen.position.set(0,-.52,-1.24);fieldScreen.rotation.x=-.31
 let cachedSite='',wasOut=false,fieldInputs={},pending={},lastSend=0,stickLift=0
 const ship=group(outside)
-ship.position.set(0,0,6.5)
-oval(ship,0,2,0,3.2,1.68,3.44,white)
-oval(ship,0,2.58,-1.3,2.65,1.07,2.28,ink)
-box(ship,0,1.25,-3.13,1.52,2.44,.38,steel,true)
-box(ship,0,1.2,-3.34,1.13,2.15,.1,ink,true)
-box(ship,0,2.12,-3.42,.85,.09,.06,cyan)
-for(const d of [-1,1]){
- box(ship,3*d,1.24,.5,4,.22,2.42,white,true).rotation.z=d*.12
- box(ship,2.3*d,.66,.45,.34,1.2,.45,steel,true)
- box(ship,2.3*d,.1,.45,1.1,.2,1.6,ink,true)
- oval(ship,2.73*d,1.46,.15,.65,.67,1.96,steel)
- box(ship,4.78*d,1.46,.38,.19,.21,2.13,gold)
-}
+ship.position.set(0,3.65,11.6)
 const beacon=group(outside)
 mesh(beacon,new T.OctahedronGeometry(.68),material(gold),0,1.14,0)
 hoop(beacon,1,.048,cyan).position.y=1.14
@@ -108,7 +96,7 @@ function renderSite(){
  if(!t.eva){
   universe.visible=false
   const color=t.station?0x989fc1:({Earth:0x70b1ea,Venus:0xba8544,Mars:0xc27958,Titan:0xc28942})[t.name]
-  if(color){sky.visible=false;scene.background.set(color);airFog.color.set(color);scene.fog=airFog}
+  if(color&&t.phase!=='crash'){sky.visible=false;scene.background.set(color);airFog.color.set(color);scene.fog=airFog}
   else sky.quaternion.identity()
  }else{
   universe.position.set(0,1.6,0)
@@ -144,6 +132,25 @@ function resetCabin(){
  for(const {seat} of seats)seat.position.y=0
 }
 
+function startApproach(n,id,impact=0,eva=false){
+ n.anchor=n.target=id;n.drive=n.auto=false;n.boost=n.speed=0
+ battle.warp=false;chart=false;fieldInputs={};pending={};sprinting=false
+ const name=atlas[id].name
+ if(!impact&&!canLand(n)){
+  n.entryBlocked=true
+  signal('NEED '+gearFor(name).toUpperCase()+' • LAB',135);save();return
+ }
+ delete n.entryBlocked
+ const t=n.trip=expedition(id,name,eva)
+ if(impact){
+  t.phase='crash';t.alt=0;t.failure='IMPACT • '+name.toUpperCase();t.impact=Math.round(impact)
+  battle.hp=battle.shield=0;battle.wing=false
+ }else{
+  if(!n.visited.includes(id))n.visited.push(id)
+  if(!eva)signal('DESCENT • '+name.toUpperCase(),395)
+ }
+ save()
+}
 function excursion(op){
  const n=s.nav
  if(!n||paused||walking||n.belt||n.sequence)return
@@ -171,15 +178,25 @@ function excursion(op){
   return
  }
  if(link||!['land','eva'].includes(op))return
- if(n.anchor<0||n.drive||n.boost>0){signal('USE GUIDE TO REACH ORBIT',160);return}
+ if(n.anchor<0||n.drive||n.boost>0){
+  const id=localBody(n)
+  if(op==='land'&&id>=0){
+   if(n.speed>safeEntrySpeed||n.boost>0){signal('TOO FAST • STOP THRUST',130);return}
+   startApproach(n,id);return
+  }
+  signal('APPROACH WITHIN 40 KM OR GUIDE',160);return
+ }
  if(singular(n.anchor)){signal('NO LANDING SITE',145);return}
  if(n.anchor===0){signal('SOLAR EXCLUSION ZONE',120);return}
- if(!canLand(n)){signal('KIT REQUIRED  •  OPEN LAB',130);return}
- n.trip=expedition(n.anchor,atlas[n.anchor].name,op==='eva')
- battle.warp=false;chart=false;fieldInputs={};pending={};sprinting=false;save()
+ startApproach(n,n.anchor,0,op==='eva')
 }
 function finishTrip(){
  const n=s.nav
+ if(n.trip?.phase==='ascent'&&n.anchor>0){
+  const center=ephemeris(n.t)[n.anchor]
+  n.pos=plus(center,norm(minus(n.pos,center)),standOff(n.anchor))
+  n.speed=0
+ }
  n.trip=null;n.drive=false;n.auto=false;pending={};fieldInputs={}
  save()
 }
@@ -187,10 +204,10 @@ function receiveField(seat,cmd){
  if(!s.nav?.trip||!roles.includes(seat)||!cmd||cmd.type!=='field')return
  const old=fieldInputs[seat]||{}
  const axis=v=>Number.isFinite(v)?turn(v,1):0
- fieldInputs[seat]={time:performance.now(),turn:axis(cmd.turn),forward:axis(cmd.forward),vertical:axis(cmd.vertical),
+ fieldInputs[seat]={time:performance.now(),turn:axis(cmd.turn),strafe:axis(cmd.strafe),forward:axis(cmd.forward),vertical:axis(cmd.vertical),
  sprint:!!cmd.sprint,use:!!(old.use||cmd.use),low:!!(old.low||cmd.low),door:!!(old.door||cmd.door),jump:!!(old.jump||cmd.jump),rover:!!(old.rover||cmd.rover)}
 }
-function updateField(dt,dx,dy,time){
+function updateField(dt,dx,dy,time,turnStick=0){
  const n=s.nav,t=n.trip
  if(t.shop)return
  if(!link&&n.far)n.driftTime=(n.driftTime||0)+dt*(t.id===ocean?12:1)
@@ -199,12 +216,14 @@ function updateField(dt,dx,dy,time){
   t.time+=dt
   if(t.phase==='dock')dockStep(t,dt,dx)
   else if(t.phase==='descent')landingStep(t,dt,dx,dy)
-  else if(t.phase==='crash'&&t.time>=2){
+  else if(t.phase==='crash'&&t.impact&&t.time>=2.6){
+   n.trip=null;n.dead=true;n.loss='impact';n.impactBody=t.name;save()
+  }else if(t.phase==='crash'&&!t.impact&&t.time>=2){
    n.trip=null;n.dead=true;excursion('return');signal('LANDING FAILED',155)
   }else if(t.phase==='ascent'&&t.time>=3)finishTrip()
   return
  }
- const cmd={type:'field',sprint:sprinting||keys.has('shift')||stickRun,turn:-dx,forward:dy,vertical:stickLift+(+keys.has(' '))-(+keys.has('v')),...pending}
+ const cmd={type:'field',sprint:sprinting||keys.has('shift')||stickRun,turn:session?-turnStick:-dx,strafe:session?dx:0,forward:dy,vertical:stickLift+(+keys.has(' '))-(+keys.has('v')),...pending}
  if(link){
   if(time-lastSend>=55&&(link.open||link.readyState===1)){
    guestSend(cmd)
@@ -248,7 +267,7 @@ function updateField(dt,dx,dy,time){
 function fieldHUD(line){
  const n=s.nav,t=n.trip
  if(n.dead){
-  line(n.loss==='stretch'?'TIDAL LOSS  /  VESPER':n.loss==='eject'?'EJECTED  /  SHIP LOST':n.lostInField?'FIELD   /   SHIP LOST':'SOLAR HEAT   /   SHIP LOST',35,84,'#ff765b',51)
+  line(n.loss==='impact'?'IMPACT  /  '+n.impactBody.toUpperCase():n.loss==='stretch'?'TIDAL LOSS  /  VESPER':n.loss==='eject'?'EJECTED  /  SHIP LOST':n.lostInField?'FIELD   /   SHIP LOST':'SOLAR HEAT   /   SHIP LOST',35,84,'#ff765b',51)
   line(link?'Waiting for pilot':'Respawn in Earth orbit',35,160)
   line(session?'B  •  RESPAWN':'L  •  RESPAWN',35,245,'#77ece9')
  }else if(t){
@@ -318,6 +337,15 @@ function fieldUI(){
 
 // Airlock vestibule at the front of the lander
 const vestibule=group(outside),doors=[]
+// Mark the open bay when viewed from the planet surface.
+for(const side of [-1,1]){
+ box(vestibule,side*2.42,1.54,-2.3,.21,3.1,.27,ink,true)
+ box(vestibule,side*2.42,1.94,-2.45,.075,1.62,.035,cyan)
+ box(vestibule,side*2.42,.49,-2.45,.12,.3,.035,gold)
+}
+box(vestibule,0,3.13,-2.26,5.17,.28,.34,ink,true)
+box(vestibule,0,3.11,-2.44,2.2,.075,.03,cyan)
+box(vestibule,0,3.14,.2,4.64,.24,5.1,steel,true)
 box(vestibule,0,2.96,0,4.8,.15,4.5,steel,true)
 box(vestibule,0,-.055,0,4.8,.11,4.5,ink,true)
 box(vestibule,0,1.45,2.18,4.8,3,.16,steel,true)
@@ -325,6 +353,12 @@ for(const side of [-1,1]){
  box(vestibule,side*2.32,1.44,0,.15,3,4.5,steel,true)
  box(vestibule,side*2.21,2.38,0,.06,.055,4.2,cyan)
  const door=group(vestibule)
+ for(const y of [.28,2.5]){
+  box(door,0,y,-2.255,2.18,.125,.035,ink,true)
+  box(door,0,y,-2.28,1.92,.055,.02,gold)
+ }
+ box(door,0,1.52,-2.256,1.56,.53,.035,ink,true)
+ box(door,0,1.52,-2.29,1.22,.075,.03,cyan)
  doors.push({side,door})
  box(door,0,1.45,-2.15,2.36,2.96,.15,steel,true)
  box(door,0,1.54,-2.04,2.14,2.59,.09,ink,true)
@@ -359,7 +393,7 @@ function drawApproach(t){
  burst.visible=t.phase==='crash'
  if(burst.visible){
   if(!exploded)signal('IMPACT',65)
-  scene.background.set(t.time<.43?0xb64a18:0x210c12)
+  scene.background.set(!$('noFlash').checked&&t.time<.43?0xb64a18:0x210c12)
   burst.children.forEach((o,i)=>{
    const r=.15+Math.min(t.time,1.2)*8
    o.position.set(Math.cos(i*4.18)*r,1.6+Math.sin(i*4.18)*r*.64,-3-i%4)
@@ -371,8 +405,8 @@ function drawApproach(t){
 function descentHUD(t,line){
  if(t.phase==='crash'){
   line('SHIP LOST   /   '+t.failure,25,85,'#ff9066',43)
-  line('Touchdown speed  '+t.sink.toFixed(1)+' m/s',25,157)
-  line('Returning crew to Earth orbit',25,232,'#ffcb72')
+  line(t.impact?'Impact speed  '+t.impact+' km/s':'Touchdown speed  '+t.sink.toFixed(1)+' m/s',25,157)
+  line(t.impact?'Hull breached • Crew lost':'Returning crew to Earth orbit',25,232,'#ffcb72')
  }else{
   const safe=Math.abs(t.offset)<=2.5&&Math.abs(t.drift)<=1.8
   line('LANDING   /   '+t.alt.toFixed(1)+' m',24,49,'#72f4e6')

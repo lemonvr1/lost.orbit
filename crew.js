@@ -10,11 +10,11 @@ function deckAllowed(n){
 }
 function cleanPose(p){
  if(!p||![p.x,p.z,p.yaw].every(Number.isFinite))return null
- return {x:Math.max(-2,Math.min(2,p.x)),z:Math.max(-.28,Math.min(4,p.z)),yaw:p.yaw%(Math.PI*2),low:!!p.low}
+ return {x:Math.max(-4.4,Math.min(4.4,p.x)),z:Math.max(-.28,Math.min(12.4,p.z)),yaw:p.yaw%(Math.PI*2),low:!!p.low}
 }
 function jobAt(p){
  if(!p)return -1
- return [[-1.83,2.6],[1.83,2.6],[0,4.22]].findIndex(([x,z])=>Math.hypot(p.x-x,p.z-z)<1.48)
+ return [[-4.1,5],[4.1,5],[0,12.8]].findIndex(([x,z])=>Math.hypot(p.x-x,p.z-z)<1.48)
 }
 function workStation(i,leg,b,seat){
  if(i===0&&leg>=0&&!b.mined.includes(leg)&&b.hp>0){

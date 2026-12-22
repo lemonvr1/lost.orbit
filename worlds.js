@@ -56,8 +56,8 @@ for(let j=0;j<6;j++){
  box(ruins,0,8.2,z,14,1.45,2,0x835e48,true)
  box(ruins,0,8.25,z+1.03,9,.14,.1,gold)
 }
-const distantLens=mesh(site,new T.PlaneGeometry(65,65),blackMaterial,34,28,-86)
-distantLens.material=blackMaterial
+const distantLens=vesperModel(site)
+distantLens.position.set(34,28,-86);distantLens.scale.setScalar(.062)
 function drawWorlds(){
  const t=s.nav?.trip
  const id=t&&!t.eva&&!t.wreck?t.id:-1

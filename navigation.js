@@ -65,7 +65,18 @@ function angle(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function turn(x,max){return Math.max(-max,Math.min(max,x))}
 // Heat radii are fictional game rules in scaled map units.
 const heatWarning=418,heatDeath=310
-function navTick(n,dt,dx,dy,warp,power,arrival){
+const safeEntrySpeed=80
+function localBody(n,margin=40){
+ const points=ephemeris(n.t)
+ let nearest=-1
+ atlas.forEach((b,i)=>{
+  if(!i||singular(i)||!inRegion(n,i))return
+  const gap=length3(minus(n.pos,points[i]))-b.radius
+  if(gap<=margin){nearest=i;margin=gap}
+ })
+ return nearest
+}
+function navTick(n,dt,dx,dy,warp,power,arrival,stickX=0,stickY=0){
  if(n.dead||n.trip||n.sequence)return
  const old=ephemeris(n.t)
  n.t+=dt
@@ -76,7 +87,9 @@ function navTick(n,dt,dx,dy,warp,power,arrival){
   n.yaw-=dx*dt*1.28;n.pitch=turn(n.pitch+dy*dt,1.565)
  }
  let aim=minus(p[j],n.pos),gap=length3(aim)-standOff(j)
- const moving=n.drive||n.boost>0
+ const manual=Math.hypot(stickX,stickY)>.16
+ if(manual){n.auto=false;n.drive=false}
+ const moving=n.drive||n.boost>0||manual
  let divert=false
  if(n.auto){
   // Aim outside the limb of the nearest intervening body.
@@ -98,7 +111,7 @@ function navTick(n,dt,dx,dy,warp,power,arrival){
  n.speed=0
  n.mode=n.anchor>=0?'Holding':'Stopped'
  if(moving){
-  const dir=heading(n)
+  const dir=manual?norm(plus(heading(n).map(v=>v*stickY),[Math.cos(n.yaw),0,-Math.sin(n.yaw)],stickX)):heading(n)
   const ready=!n.auto||dot(dir,norm(aim))>.988
   n.mode=ready?(divert?'Bypass':n.boost>0?'Overdrive':warp?'Warp':'Cruise'):'Aligning'
   if(n.auto&&gap<=2){
@@ -108,22 +121,27 @@ function navTick(n,dt,dx,dy,warp,power,arrival){
   }else if(ready){
    n.anchor=-1
    const requested=(n.boost>0?1350:warp?800:48)*(power===1?1.35:1)
-   const rate=n.auto?Math.min(requested,Math.max(14,gap*1.6),divert?120:Infinity):requested
+   const rate=manual?requested*Math.min(1,Math.hypot(stickX,stickY)):n.auto?Math.min(requested,Math.max(14,gap*1.6),divert?120:Infinity):requested
    let step=dt*rate
    // Cap the closing rate inside the warning shell even at warp.
    const solarRange=length3(n.pos)
    if(dot(n.pos,dir)<0)step=Math.min(step,Math.max(solarRange-(n.far?560:heatWarning)+1,dt*(n.far?51:32)))
-   // Swept sphere intersection keeps small moons solid even at warp.
+   // Resolve only the first intersected body, including at overdrive.
+   let hit=-1
    p.forEach((point,i)=>{
     if(!inRegion(n,i))return
     const to=minus(point,n.pos),h=dot(dir,to),r=atlas[i].radius+6
     const q=r*r-dot(to,to)+h*h
-    if(q>=0&&h>0&&h-Math.sqrt(q)<step){
+    if(q>=0&&h>0&&h-Math.sqrt(q)<=step){
      step=Math.max(0,h-Math.sqrt(q)-.1)
-     if(!n.auto){n.drive=false;n.boost=0;n.mode='Proximity stop'}
+     hit=i
     }
    })
    n.pos=plus(n.pos,dir,step);n.speed=step/dt
+   if(hit>0&&!singular(hit)&&!n.auto){
+    n.contact={id:hit,speed:rate,crash:rate>safeEntrySpeed}
+    n.drive=false;n.boost=0;n.speed=0;n.anchor=n.target=hit
+   }
   }
  }
  p.forEach((point,i)=>{
@@ -151,15 +169,32 @@ function navTick(n,dt,dx,dy,warp,power,arrival){
  }
 }
 
+const lossSeconds=8
+// The path and tangent at release are continuous. Keep the entire entry plane
+// even when the pilot enters above the disk or from below the poles.
+function lossPoint(kind,f,initial=364){
+ const sling=kind==='eject',u=Math.min(1,Math.max(0,f)/(sling?.64:1))
+ const a=Math.PI*2*(.44*u+.56*u*u)
+ const radius=initial-(sling?81:118)*u-(sling?0:245*Math.pow(u,7))
+ const release=sling?Math.max(0,(f-.64)/.64):0
+ const distance=release*(1+2.25*release)
+ return [radius*Math.cos(a)-81*distance,radius*Math.sin(a)+(initial-81)*Math.PI*3.12*distance]
+}
 function startSequence(n,kind){
- n.sequence={kind,age:0,origin:n.pos.slice()}
+ const radial=norm(n.pos),dir=heading(n)
+ let tangent=plus(dir,radial,-dot(dir,radial))
+ if(length3(tangent)<.001){
+  const axis=Math.abs(radial[0])<.85?[1,0,0]:[0,1,0]
+  tangent=plus(axis,radial,-dot(axis,radial))
+ }
+ n.sequence={kind,age:0,origin:n.pos.slice(),tangent:norm(tangent)}
  n.drive=false;n.anchor=-1;n.boost=0;n.auto=false;n.speed=0;n.offer=0;n.tidal=false
 }
 function advanceSequence(n,dt){
  const q=n.sequence
  if(!q)return
  q.age+=dt
- const f=Math.min(1,q.age/(q.kind==='cross'?3:5))
+ const f=Math.min(1,q.age/(q.kind==='cross'?3:lossSeconds))
  if(q.kind==='cross'){
   n.pos=plus(q.origin,minus(ephemeris(n.t)[gateId(n)],q.origin),f)
   if(f===1){
@@ -173,13 +208,14 @@ function advanceSequence(n,dt){
    return 'cross'
   }
  }else{
-  const a=Math.atan2(q.origin[2],q.origin[0])+Math.min(f,.66)*9
-  const radius=q.kind==='stretch'?364*(1-f):364-100*f+Math.max(0,f-.66)**2*22000
-  n.pos=[Math.cos(a)*radius,0,Math.sin(a)*radius]
+  const [x,z]=lossPoint(q.kind,f,length3(q.origin))
+  const last=n.pos
+  n.pos=plus(norm(q.origin).map(v=>v*x),q.tangent||[1,0,0],z)
+  n.speed=length3(minus(n.pos,last))/Math.max(.0001,dt)
   if(f===1){
    n.sequence=null;n.dead=true;n.loss=q.kind;n.mode='Lost'
    return q.kind
   }
  }
 }
-if(typeof module!=='undefined')module.exports={newNav,navTick,atlas,ephemeris,standOff,minus,length3,nearGate,farGate,abyss,ocean,desert,advanceSequence,startSequence}
+if(typeof module!=='undefined')module.exports={lossPoint,lossSeconds,localBody,safeEntrySpeed,newNav,navTick,atlas,ephemeris,standOff,minus,length3,nearGate,farGate,abyss,ocean,desert,advanceSequence,startSequence}

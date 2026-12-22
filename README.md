@@ -1,10 +1,19 @@
-# LOST ORBIT • Checkpoint 12
+# LOST ORBIT • Flight Update 01
 
 Campaign starts on Earth. Choose Solar System for unrestricted flight with your Checkpoint 4 save, or Training circuit for the gate course. The three solo saves are separate on the same browser origin. Crew runs start fresh and are temporary. The pilot selects the mode before hosting.
 
-## Checkpoint 12 release
+## Try the new flight controls
 
-This is the complete GitHub Pages build. The developer console is in a separate private build. Regular saves keep their existing browser keys. All clients in a crew must use the same version.
+1. Pick Solar System • Free landings to test any planet or moon immediately. In Campaign, Venus needs the Pressure shell and Mercury needs the Thermal radiator.
+2. On Quest, hold the right grip and flick the right stick sideways to select a world. Release the grip and center both sticks. Tap the right trigger to let Guide bring you into orbit. Squeeze the left grip to start descent.
+3. Hold the left stick forward to brake. Nudge left to center the marker, then ease off sideways input as it reaches the band. After touchdown press A to open the hatch.
+4. Walk and strafe with the left stick. Turn with the right. The same controls work on the 10 × 16 meter flight deck. Use B to launch from the surface or switch between seat and deck in flight.
+
+For a manual approach, fly toward the surface in cruise. Inside 40 game km, squeeze left grip or press L. Contact at 80 game km/s or less starts the same landing challenge. A faster hit destroys the ship. This applies to the planet you actually hit, even when you selected another destination. Warp and Overdrive at full thrust both exceed the limit. Guide slows down automatically.
+
+## Crew and saves
+
+The public release supports Render and GitHub Pages. The developer console is in a separate private build. Regular saves keep their existing browser keys. All clients in a crew must use the same version.
 
 The pilot sends full snapshots with sequence numbers. A delayed older snapshot cannot overwrite a newer one. Duplicate input numbers are ignored per seat. Periodic checks compare selected received fields with the pilot's reference, including motion, inventory, landing state and boss progress. A failed check skips that frame and logs a warning. The next valid frame restores shared state. These checks cover message consistency only. They do not verify rendering or prevent cheating.
 
@@ -29,7 +38,7 @@ Touch players can use Crew, the two call arrows and Send. The panel shows who is
 
 With the panel closed, use 1 for Ready or Stand by, 2 for Regroup here, 3 for Need repairs, 4 for Shields please, 5 for All clear, or 6 for Return to ship. Regroup here places a gold marker at your current position for 25 seconds during exploration. All clear removes it. In flight, Regroup here requests a deck meetup. Requests leave power routing and ship movement under manual control.
 
-All three players can use Mining and Storage on deck. Stand close to Mining on the left or Storage on the right, toward the back of the cabin. Mining awards one ore per destination or training leg across the crew. Storage spends one ore to restore up to 20 hull and refill shields. It restores a missing wing when hull reaches at least 50. The pilot controls the training hatch. A guest walking on deck returns automatically when the crew starts an excursion or encounter. Crew positions, facing and crouching are shared. Headset and individual hand movements are local.
+All three players can use Mining and Storage on deck. Stand close to Mining on the left or Storage on the right, about five meters behind the seats. Mining awards one ore per destination or training leg across the crew. Storage spends one ore to restore up to 20 hull and refill shields. It restores a missing wing when hull reaches at least 50. The pilot controls the training hatch. A guest walking on deck returns automatically when the crew starts an excursion or encounter. Crew positions, facing and crouching are shared. Headset and individual hand movements are local.
 
 ## Settlements and orbital ports
 
@@ -99,7 +108,7 @@ A win restores shields, repairs up to 25 hull and records a trophy. Replays awar
 1. Choose Solar System for a quick test, or launch from Earth in Campaign. In flight use Wormhole or O. In VR hold right grip and push the right stick down. The pilot guides the crew to the Titan Passage at warp and stops outside it.
 2. Choose Enter gate, O or Quest A to cross. You can also fly manually into the sphere. The crossing takes three seconds.
 3. In The Veil, choose a destination and use Guide. Campaign has separate research targets here. Free flight lets you test landings immediately.
-4. Use Return gate, O or right stick down to approach the return passage. Enter again to reach Saturn. Select Earth or use Home to fly back.
+4. Use Return gate, O or right grip plus right stick down to approach the return passage. Enter again to reach Saturn. Select Earth or use Home to fly back.
 
 | World | Landing site |
 | --- | --- |
@@ -114,13 +123,13 @@ The shared surface clock advances twelve times faster on Pelagos. It is a story 
 
 ### Vesper
 
-The Vesper readout measures from its center. Guide stops at about 680 game units. From there, aim inward and use manual Thrust. Inside 560 the ship feels a pull. Turn away and thrust to escape before reaching 364. At capture, a direct approach stretches the ship into light. A glancing approach sends it spiraling out into space. Both end the flight. The pilot can press L or Quest B to respawn in Earth orbit with discoveries, research and logs intact.
+The Vesper readout measures from its center. Guide stops at about 680 game units. From there, aim inward and use manual Thrust. Inside 560 the ship feels a pull. Turn away and thrust to escape before reaching 364. At capture, a direct approach stretches the ship into light. A glancing approach sends it spiraling out into space. The eight-second sequence begins at the helm with cockpit warning lights and an audible alarm when Audio is enabled. The camera then follows the tumbling cruiser from outside. VR limits camera roll automatically. Desktop players can clear Reduced motion for more roll. Both end the flight. The pilot can press L or Quest B to respawn in Earth orbit with discoveries, research and logs intact.
 
 Reduced motion and No flash start enabled on each device. Clear Reduced motion for the full ship spiral. The camera horizon stays level. The lens, travel distances, pull and endings are stylized game effects.
 
 ## Returning to Earth
 
-Choose Home or press U from the flight controls to guide the ship toward Earth. In VR select Earth with the right stick and use the right trigger for Guide. Warp is optional. Use the landing controls once in orbit. After landing, open the airlock and walk straight past the amber beacon toward the Welcome Home sign. Within four meters of the family, use Say hi, Q or right stick click. The greeting is a short in-game interaction. Launch again when ready.
+Choose Home or press U from the flight controls to guide the ship toward Earth. In VR hold the right grip and move the right stick sideways to select Earth and use the right trigger for Guide. Warp is optional. Use the landing controls once in orbit. After landing, open the airlock and walk straight past the amber beacon toward the Welcome Home sign. Within four meters of the family, use Say hi, Q or right stick click. The greeting is a short in-game interaction. Launch again when ready.
 
 ## Abandoned ships
 
@@ -136,7 +145,7 @@ The pilot controls docking and extraction. Anyone can unlock a compartment. Solo
 
 ## Titan quick start
 
-For immediate access choose Solar System, start flying, select ★ Titan and choose Guide. Warp speeds up the trip. Use Land when the panel shows ORBIT TITAN. On Quest, push the right stick down to select Titan and tap the right trigger to guide. In Campaign, Titan is the ninth research destination, after Saturn. Craft the insulated helmet to unlock landing. Selecting the shortcut does not skip research.
+For immediate access choose Solar System, start flying, select ★ Titan and choose Guide. Warp speeds up the trip. Use Land when the panel shows ORBIT TITAN. On Quest, hold the right grip and push the left stick down to select Titan and tap the right trigger to guide. In Campaign, Titan is the ninth research destination, after Saturn. Craft the insulated helmet to unlock landing. Selecting the shortcut does not skip research.
 
 Walk forward through the open airlock. Continue past the amber beacon to a cyan cache about 26 meters from the start. Crouch on foot within 2.5 meters of it for four ore and up to ten points of restored energy capacity. The crew shares this one-time reward. The orange dunes, dark lake patches and view of Saturn are stylized scenery.
 
@@ -150,8 +159,8 @@ The pilot can choose Salvage from the flight controls in Campaign or Solar Syste
 
 | Action | Desktop | Quest |
 |---|---|---|
-| Select Titan | I | Right stick down |
-| Start salvage | K | Right stick up |
+| Select Titan | I | Right grip + left stick down |
+| Start salvage | K | Right grip + left stick up |
 | Withdraw | K | B |
 | Steer | WASD | Left stick |
 | Pulse | F | Right trigger |
@@ -179,17 +188,17 @@ Touch down within 2.5 game meters of center with downward speed at or below 2.8 
 
 | Expedition action | Desktop | Quest Touch |
 |---|---|---|
-| Land from orbit | L | Left grip |
+| Land from orbit or close approach | L | Left grip |
 | Open the airlock | Q or click switch | A or touch switch |
 | Sprint on foot | Hold Shift | Hold left stick click |
 | Lab | H | Y while stopped |
 | Begin a spacewalk | J | Left stick click |
-| Move and turn | W/S and A/D | Left stick |
+| Move and turn | W/S and A/D | Left stick moves and strafes, right stick turns |
 | Jump on foot | Space | A |
 | Enter or exit rover | F | Right trigger |
 | Rise or descend in space | Hold Space or V | Right stick up or down |
 | Return the crew to orbit | L | B |
-| Respawn after solar loss | L | B |
+| Respawn after ship loss | L | B |
 
 Touch controls switch with the activity. Sprint is a toggle on touchscreens. Exit the airlock before jumping or deploying a rover. Head toward the amber beacon to recover a sample. During EVA, rise about three meters to reach it. The crew gets one ore for the first recovery in each site's surface and EVA activities. A rover deploys at your position on the ground.
 
@@ -205,10 +214,11 @@ Free flight starts near Earth with the Moon selected. Choose Guide to turn towar
 
 | Solar flight | Browser | Quest Touch |
 |---|---|---|
-| Cycle destinations | N / P or selector | Right stick left / right |
+| Cycle destinations | N / P or selector | Hold right grip + right stick left / right |
 | Guide / stop | G | Right trigger as pilot |
 | Manual thrust / stop | T | Right stick click |
-| Turn / pitch | WASD or arrows on screen | Left stick |
+| Turn / pitch | WASD or arrows on screen | Right stick |
+| Manual forward, reverse and strafe | Use T for forward thrust | Left stick, release to stop |
 | Warp | R | Left trigger |
 | Overdrive | Space | A |
 | Orbital chart | M | Right grip |
@@ -221,13 +231,13 @@ The cyan ring marks the destination until arrival. On the chart the selected bod
 
 The Sun, eight planets, Pluto and 22 moons are represented. Distances shown in km are game units. Sizes, speeds, periods, colors and orbit shapes are illustrative. Arrival holds an offset from the selected body. Rings are visual. See ROADMAP.md for the remaining work.
 
-## GitHub Pages and update instructions
+## Installing Flight Update 01
 
-New repository: extract the full Pages ZIP into the repository root with index.html beside the scripts. Commit and publish main, /(root) via Settings → Pages → Deploy from a branch. Use the published HTTPS address for WebXR. No build step.
+Use one ZIP. For an existing copy of LostOrbit_Render_Ready.zip, extract LostOrbit_Flight1_Update.zip over the repository root. Add capture.js, cruiser.js and horizon.js. Replace README.md, ROADMAP.md, bridge.js, cosmos.js, crew.js, expedition.js, game.js, index.html, lobby.js, models.js, navigation.js, solar.js, surface.js, test.cjs and worlds.js. Remove nothing. Leave the existing Dockerfile in place.
 
-For an existing Checkpoint 11 repository, extract the Update ZIP into the root. Replace README.md, ROADMAP.md, bridge.js, comms.js, game.js, index.html, lobby.js, relay/server.cjs, surface.js and test.cjs. Add network.js. Remove nothing. Refresh each client. If you host the optional relay, update relay/server.cjs and restart the service. PeerJS users need no relay setup.
+For a new repository, extract LostOrbit_Flight1_Render.zip. Commit the extracted files with index.html and Dockerfile at the top level. On Render, keep the existing Docker service settings in RENDER_SETUP.txt. For GitHub Pages, publish main from /(root). Use the published HTTPS address for WebXR. Reload every crew member's page after deployment.
 
-For rollback, leave the crew and unpack the Rollback ZIP over the public files. Remove only network.js. Restart the restored relay if you use one. The private build is a separate directory and never needs to be merged.
+To revert, leave the crew, unpack LostOrbit_Flight1_Rollback.zip over the repository root and remove capture.js, cruiser.js and horizon.js. The rollback restores the prior public files. Browser saves are separate from these archives.
 
 ## Crew flight
 

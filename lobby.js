@@ -29,7 +29,7 @@ function connect(host){
  $('start').disabled=$('vr').disabled=true
  info('Connecting…')
  if($('relay').value.trim())return relayRoom(host,$('relay').value.trim())
- const id='lostorbit-v12-'+room
+ const id='lostorbit-flight1-'+room
  const p=peer=new Peer(host?id:undefined,{debug:0})
  const fail=msg=>{if(peer===p)leave(msg)}
  const timeout=setTimeout(()=>{if(peer===p&&$('start').disabled)fail('Connection timed out. Check the code and network.')},20000)

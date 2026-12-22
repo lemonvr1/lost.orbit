@@ -154,7 +154,7 @@ function controls(){
  }
 }
 
-const stations=[[-1.83,2.6,'MINING'],[1.83,2.6,'STORAGE'],[0,4.22,'AIRLOCK']].map(([x,z,name],j)=>{
+const stations=[[-4.1,5,'MINING'],[4.1,5,'STORAGE'],[0,12.8,'AIRLOCK']].map(([x,z,name],j)=>{
  const a=group(cabin);a.position.set(x,1.4,z);a.rotation.y=j===0?1.96:j===1?-1.96:Math.PI
  if(j!==2){
   box(a,0,-.72,0,1.15,1.34,.47,steel,true)
@@ -166,7 +166,7 @@ const stations=[[-1.83,2.6,'MINING'],[1.83,2.6,'STORAGE'],[0,4.22,'AIRLOCK']].ma
  mesh(a,new T.PlaneGeometry(1.02,.334),new T.MeshBasicMaterial({map}),0,j===2?.69:.36,.18)
  return {a,name,map}
 })
-for(let j=0;j<5;j++)box(cabin,0,.26+j*.46,4.65,1.25,.034,.02,cyan)
+for(let j=0;j<5;j++)box(cabin,0,.26+j*.46,13.31,1.25,.034,.02,cyan)
 function service(){
  if(!walking||paused)return
  if(peer)return sendCrew('service',0,localPose())

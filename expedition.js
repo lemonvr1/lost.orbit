@@ -32,10 +32,11 @@ function moveExplorer(t,p,dt,cmd){
  if(cmd.jump||cmd.rover||p.ride||t.eva)p.low=false
  const speed=p.ride?10:t.eva?3:p.low?1.45:cmd.sprint?6.8:3.4
  p.running=!!(cmd.sprint&&forward&&!p.low&&!t.eva&&!p.ride)
- const desired=forward*speed
+ const strafe=cmd.strafe||0,scale=speed/Math.max(1,Math.hypot(forward,strafe))
+ const desired=forward*scale,lateral=strafe*scale
  const gain=Math.min(1,dt*(t.eva?1.9:p.ride?3:14))
- p.vx+=(-Math.sin(p.yaw)*desired-p.vx)*gain
- p.vz+=(-Math.cos(p.yaw)*desired-p.vz)*gain
+ p.vx+=(-Math.sin(p.yaw)*desired+Math.cos(p.yaw)*lateral-p.vx)*gain
+ p.vz+=(-Math.cos(p.yaw)*desired-Math.sin(p.yaw)*lateral-p.vz)*gain
  if(t.eva){
   p.vy+=(vertical*3-p.vy)*gain
   p.y=Math.max(-7,Math.min(9,p.y+p.vy*dt))
@@ -60,7 +61,11 @@ function moveExplorer(t,p,dt,cmd){
   if(t.eva)p.y=Math.min(.52,Math.max(-.2,p.y))
  }else if(p.z> -2&&p.z<2.5&&Math.abs(p.x)<2.5){
   if(p.ride||p.y>.53||p.y<-.3||Math.abs(p.x)>2||t.hatch<.96)p.z=-2.01
- }else if(Math.abs(p.x)<3.7&&p.z>2&&p.z<10&&(!t.eva||Math.abs(p.y)<3))p.z=2
+ }else if(!t.wreck&&!t.port&&Math.abs(p.x)<4.9&&p.z>2.4&&p.z<21&&p.y<6.2&&(!t.eva||p.y>-.6)){
+  const side=4.9-Math.abs(p.x),front=p.z-2.4,rear=21-p.z
+  if(side<Math.min(front,rear)){p.x=Math.sign(p.x)*4.9;p.vx=0}
+  else{p.z=front<rear?2.4:21;p.vz=0}
+ }
  if(!t.eva){
   const floor=heightAt(t,p.x,p.z)
   if(p.ride||p.y<=floor){p.y=floor;p.vy=0}

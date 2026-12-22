@@ -63,20 +63,26 @@ gates.forEach(([x,y],i)=>{
 })
 // Cabin floor, canopy, control banks and pressure door
 const cabin=group(scene)
-box(cabin,0,-.09,1.4,5,.18,7,dark,true)
-box(cabin,0,3.3,1.4,5,.22,7,dark,true)
-for(const s of [-1,1]){
- box(cabin,s*2.5,1.55,1.4,.15,3.3,7,dark,true)
- box(cabin,s*1.99,1.8,-2,.18,3.6,.25,dark,true).rotation.z=s*.23
- box(cabin,s*.94,.01,1.6,.03,.02,6,cyan)
- box(cabin,s*2.38,2.6,1.4,.05,.06,6,cyan)
- for(let i=0;i<5;i++)box(cabin,s*2.39,1.55,i,.16,3.2,.14,0x375174,true)
- box(cabin,s*1.47,.68,-1.44,1.12,.85,.8,0x2c4560,true)
- for(let j=0;j<7;j++)box(cabin,s*(1.07+.13*j),1.12,-1.3,.08,.04,.2,j%3?cyan:gold)
+box(cabin,0,-.09,5.5,10,.18,16,dark,true)
+box(cabin,0,4.2,5.5,10,.22,16,dark,true)
+for(const d of [-1,1]){
+ box(cabin,d*5,2,5.5,.2,4.25,16,dark,true)
+ box(cabin,d*2.5,2,-2.36,.18,4.4,.25,dark,true).rotation.z=d*.24
+ box(cabin,d*1.3,.01,5.9,.045,.02,14,cyan)
+ box(cabin,d*4.79,3.22,5.5,.06,.08,16,cyan)
+ box(cabin,d*2.18,4.06,5.5,.18,.04,15,0xc9f9ff)
+ for(let i=0;i<7;i++){
+  const z=-1.7+i*2.42
+  box(cabin,d*4.8,2,z,.3,4.1,.19,0x375174,true)
+  box(cabin,d*4.38,3.72,z,1.38,.25,.19,0x4a6883,true).rotation.z=d*-.7
+  box(cabin,d*2.65,.016,z,1.35,.016,.06,i%3?0x4b6787:gold)
+ }
+ box(cabin,d*1.68,.68,-1.44,1.47,.85,.8,0x2c4560,true)
+ for(let j=0;j<8;j++)box(cabin,d*(1.07+.15*j),1.12,-1.3,.08,.04,.2,j%3?cyan:gold)
 }
-box(cabin,0,1.55,4.8,5,3.3,.25,dark,true)
-const lockDoor=box(cabin,0,1.24,4.6,1.6,2.48,.2,0x38516d,true)
-const lockSeam=box(cabin,0,1.25,4.49,.03,2.5,.03,gold)
+box(cabin,0,2,13.45,10,4.3,.25,dark,true)
+const lockDoor=box(cabin,0,1.4,13.23,2,2.8,.2,0x38516d,true)
+const lockSeam=box(cabin,0,1.4,13.1,.03,2.8,.03,gold)
 box(cabin,0,.45,-1.6,5,.94,.7,dark,true)
 const hands=[]
 for(let i=0;i<2;i++){
@@ -274,15 +280,22 @@ renderer.domElement.onpointermove=e=>{
 renderer.domElement.onlostpointercapture=()=>drag=null
 function update(time){
  const dt=Math.min(.08,(time-last)/1000)||0;last=time
+ let rx=0,ry=0,selecting=false
  let dx=+keys.has('d')-keys.has('a'),dy=+keys.has('w')-keys.has('s')
  if(session){
   const now={};stickLift=0;stickRun=false
+  const sticks=Array.from(session.inputSources)
+  const rightPad=sticks.find(src=>src.handedness==='right')?.gamepad
+  const leftPad=sticks.find(src=>src.handedness==='left')?.gamepad
+  selecting=!!rightPad?.buttons[1]?.pressed
+  const analog=(pad,i)=>Math.abs(pad?.axes[i])>.16?pad.axes[i]:0
+  rx=analog(rightPad,2);ry=-analog(rightPad,3)
   for(const src of session.inputSources){
    const pad=src.gamepad;if(!pad)continue
    const right=src.handedness==='right'
    const axis=i=>Math.abs(pad.axes[i])>.16?pad.axes[i]:0
    if(!right){dx=axis(2);dy=-axis(3)}
-   else if(walking&&!paused)rig.rotation.y-=axis(2)*dt*1.6
+   else if(walking&&!paused&&!crewOpen)rig.rotation.y-=axis(2)*dt*1.6
    function pressed(i){const id=src.handedness+i;now[id]=pad.buttons[i]?.pressed;return now[id]&&!previous[id]}
    if(peer&&!right&&pressed(4)){
     if(paused)menu(false)
@@ -340,14 +353,18 @@ function update(time){
     if(s.nav&&!walking){
      if(pad.buttons[1]?.pressed&&exchanges[portKey(s.nav)]&&pressed(4)){openPort();continue}
      if(pad.buttons[1]?.pressed&&pressed(3)){board();continue}
-     if(axis(3)<-.8&&!previous.up){if(pad.buttons[1]?.pressed)selectHunt();else startBelt()}
-     now.up=axis(3)<-.6
-     if(axis(3)>.8&&!previous.down){if(s.nav.far||pad.buttons[1]?.pressed)routeGate();else pinTitan()}
-     now.down=axis(3)>.6
-     const tilt=axis(2)
+     const up=selecting&&axis(3)<-.75,down=selecting&&axis(3)>.75
+     if(up&&!previous.up)selectHunt()
+     if(down&&!previous.down)routeGate()
+     const salvage=selecting&&analog(leftPad,3)<-.75,titan=selecting&&analog(leftPad,3)>.75
+     if(salvage&&!previous.salvage)startBelt()
+     if(titan&&!previous.titan)pinTitan()
+     Object.assign(now,{up,down,salvage,titan})
+     const tilt=selecting?axis(2):0
      if(!stickHeld&&Math.abs(tilt)>.65)navigation(tilt>0?'next':'prev')
      stickHeld=Math.abs(tilt)>.35
-     if(pressed(1))navigation('chart')
+     if(pressed(1)&&!tilt&&!up&&!down&&!salvage&&!titan)navigation('chart')
+     if(up||down||salvage||titan||tilt)chart=false
      if(!pad.buttons[1]?.pressed&&pressed(3))navigation('thrust')
     }
     if(pressed(0))s.nav&&!link?navigation('go'):operate('pulse');if(pressed(4))walking?service():action();if(pressed(5)&&!paused)deck()}
@@ -356,15 +373,20 @@ function update(time){
   previous=now
  }
  if(!paused){
-  if(labOpen||crewOpen){dx=0;dy=0}
+  if(labOpen||crewOpen){rx=ry=dx=dy=0}
   if(s.nav?.sequence){if(!link)stepCut(dt)}
-  else if(s.nav?.trip)updateField(dt,dx,dy,time)
+  else if(s.nav?.trip)updateField(dt,dx,dy,time,rx)
   else if(s.nav?.dead){}
   else if(walking){
    const walkSpeed=deckLow?.9:keys.has('shift')?3.1:1.6;rig.translateX(dx*dt*walkSpeed);rig.translateZ(-dy*dt*walkSpeed)
-   rig.position.x=T.MathUtils.clamp(rig.position.x,-2,2)
-   rig.position.z=T.MathUtils.clamp(rig.position.z,-.28,4)
-  }else if(!link)tick(dt,dx,dy)
+   rig.position.x=T.MathUtils.clamp(rig.position.x,-4.4,4.4)
+   rig.position.z=T.MathUtils.clamp(rig.position.z,-.28,12.4)
+  }else if(!link){
+   if(session&&s.nav&&!s.nav.belt){
+    if(selecting)rx=ry=dx=dy=0
+    tick(dt,rx,ry,dx,dy)
+   }else tick(dt,dx,dy)
+  }
  }
  if(time>=syncTime){syncTime=time+65;updateTeam(time);sync()}
  resetCabin();showModels(time);drawSolar();drawBelt()

@@ -18,10 +18,10 @@ function operate(op,from='Pilot'){
  if(op==='power'&&(from==='Captain'||!roster().includes('Captain')))battle.power=(battle.power+1)%4
  if(op==='warp'&&!s.nav?.belt&&s.distance<1300)battle.warp=!battle.warp
 }
-function tick(dt,dx,dy){
+function tick(dt,dx,dy,side=0,forward=0){
  if(s.nav?.sequence)return stepCut(dt)
  if(s.nav?.belt)return beltUpdate(dt,dx,dy)
- if(s.nav)return flySolar(dt,dx,dy)
+ if(s.nav)return flySolar(dt,dx,dy,side,forward)
  if(battle.hp<=0||battle.docked)return
  if(s.distance<1440){
   if(s.distance>=1300)battle.warp=false

@@ -196,7 +196,7 @@ for(const [turn,outcome] of [[0,'stretch'],[.37,'eject']]){
  }
  assert(warning>2)
  assert.equal(n.sequence.kind,outcome)
- assert.equal(advanceSequence(n,5),outcome)
+ assert.equal(advanceSequence(n,8),outcome)
  assert(n.dead)
 }
 const retreat=JSON.parse(JSON.stringify(traveler))
@@ -293,11 +293,11 @@ console.log('Both crossings, six new routes, kits, escape and two losses passed'
  const r=teamState(),b=sortie()
  assert.deepEqual(r.deck,{})
  assert.equal(cleanPose({x:NaN,z:1,yaw:1}),null)
- assert.deepEqual(cleanPose({x:8,z:-2,yaw:0,low:true}),{x:2,z:-.28,yaw:0,low:true})
+ assert.deepEqual(cleanPose({x:8,z:-2,yaw:0,low:true}),{x:4.4,z:-.28,yaw:0,low:true})
  assert(!deckAllowed({trip:{}}))
  assert(!deckAllowed({sequence:{}}))
  assert(deckAllowed({anchor:3}))
- const mine=jobAt({x:-1.13,z:1.6}),store=jobAt({x:1.13,z:1.6})
+ const mine=jobAt({x:-3.3,z:5}),store=jobAt({x:3.3,z:5})
  assert.equal(jobAt({x:0,z:0}),-1)
  assert(workStation(mine,3,b,'Gunner'))
  assert(!workStation(mine,3,b,'Captain'))
@@ -347,4 +347,42 @@ console.log('Both crossings, six new routes, kits, escape and two losses passed'
  assert(acceptFrame(slow,frame(101),22220))
  assert.equal(accepted,80);assert.equal(slow.skips,20)
  console.log('Input replay, stale frames, mismatch recovery, 20% simulated loss and 220 ms pacing passed')
+}
+
+// Flight update 01. A direct approach must resolve the body actually struck.
+{
+ const {lossPoint,localBody,safeEntrySpeed}=require('./navigation.js')
+ for(const id of [1,2]){
+  for(const hz of [15,72,90]){
+   for(const [warp,boost,crash] of [[false,0,false],[true,0,true],[false,3,true]]){
+    const n=newNav(),center=ephemeris(0)[id]
+    Object.assign(n,{pos:[center[0],center[1],center[2]+atlas[id].radius+20],anchor:-1,drive:true,boost})
+    assert.equal(localBody(n),id)
+    for(let i=0;i<hz&&!n.contact;i++)navTick(n,1/hz,0,0,warp,0,()=>assert.fail('Unexpected Guide arrival'))
+    assert.equal(n.contact?.id,id)
+    assert.equal(n.contact.crash,crash)
+    assert.equal(n.contact.speed>safeEntrySpeed,crash)
+    assert(!n.drive&&!n.boost)
+    assert(length3(minus(n.pos,ephemeris(n.t)[id]))>=atlas[id].radius)
+   }
+  }
+ }
+ const n=newNav(),x=n.pos[0]
+ navTick(n,.05,0,0,false,0,()=>{},1,0)
+ assert(n.pos[0]>x+1 && n.yaw===0)
+ const at=n.pos.slice()
+ navTick(n,.05,1,0,false,0,()=>{})
+ assert(n.yaw<0 && n.target===4)
+ assert.deepEqual(at,n.pos)
+ const trip=expedition(1,'Mercury',false),walker=trip.people.Pilot
+ trip.phase='outside';trip.hatch=1;walker.z=-5
+ moveExplorer(trip,walker,.05,{strafe:1})
+ assert(walker.x>0&&walker.yaw===0)
+ moveExplorer(trip,walker,.05,{turn:-1})
+ assert(walker.yaw<0)
+ const a=lossPoint('eject',.63999),b=lossPoint('eject',.64),c=lossPoint('eject',.64001)
+ assert(Math.hypot(...lossPoint('eject',1))>3000)
+ assert(Math.hypot(...lossPoint('stretch',1))<2)
+ for(const i of [0,1])assert(Math.abs((b[i]-a[i])-(c[i]-b[i]))<.00001)
+ console.log('Mercury and Venus cruise, warp and overdrive, split sticks and continuous Vesper release passed')
 }

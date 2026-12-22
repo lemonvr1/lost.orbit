@@ -69,7 +69,7 @@ function setMode(solar){
 function uiMode(){
  const solar=!!s.nav
  $('mode').value=s.nav?.research?'campaign':solar?'solar':'training';$('mode').disabled=!!peer
- $('description').textContent=s.nav?.research?'Start on Earth. Open the hatch, collect the amber beacon, then use the Lab to study the Moon and craft gear.':solar?'Guide to orbit, then land or take a spacewalk. Watch for lethal heat near the Sun.':'Clear six gates, dodge raiders and dock at Station 07.'
+ $('description').textContent=s.nav?.research?'Start on Earth. Open the hatch, collect the amber beacon, then use the Lab to study the Moon and craft gear.':solar?'No kits needed. Guide to orbit and choose Land, or fly in at cruise speed. Warp impacts destroy the ship.':'Clear six gates, dodge raiders and dock at Station 07.'
  for(const id of [...solarButtons,'target'])$(id).hidden=!solar
  $('pulse').textContent=solar?'Scan':'Pulse'
  $('warp').textContent='Warp'
@@ -99,10 +99,14 @@ function navigation(op,value){
 for(const id of solarButtons)$(id).onclick=()=>navigation(id)
 $('target').onchange=e=>navigation('target',e.target.value)
 $('mode').onchange=e=>setMode(e.target.value==='campaign'?'campaign':e.target.value==='solar')
-function flySolar(dt,dx,dy){
+function flySolar(dt,dx,dy,side=0,forward=0){
  const n=s.nav
  if(dt<=0)return
  if(!n.boost)s.energy=Math.min(s.cap,s.energy+3*dt)
+ if(n.entryBlocked){
+  if(n.drive||n.boost||!Math.hypot(side,forward))delete n.entryBlocked
+  else side=forward=0
+ }
  const range=length3(n.pos)
  const warm=n.hot
  navTick(n,dt,dx,dy,battle.warp,battle.power,i=>{
@@ -112,7 +116,12 @@ function flySolar(dt,dx,dy){
    n.rewarded.push(i);s.cap=Math.min(100,s.cap+5);s.energy=s.cap
   }
   signal('ORBIT • '+atlas[i].name.toUpperCase(),720)
- })
+ },side,forward)
+ if(n.contact){
+  const hit=n.contact;delete n.contact
+  startApproach(n,hit.id,hit.crash?hit.speed:0)
+  return
+ }
  if(!n.far&&!n.crossed&&(range-2650)*(length3(n.pos)-2650)<=0){
   n.crossed=true;n.offer=6
  }
@@ -156,6 +165,16 @@ function drawSolar(){
 function solarHUD(line){
  const n=s.nav,p=ephemeris(n.t),i=n.target,b=atlas[i],delta=minus(p[i],n.pos)
  const dist=Math.max(0,Math.round(length3(delta)-(n.target===abyss?0:b.radius)))
+ const near=localBody(n,Math.max(65,n.speed*.7))
+ if(!chart&&near>=0&&!n.auto&&n.anchor<0){
+  const gap=Math.max(0,Math.round(length3(minus(n.pos,p[near]))-atlas[near].radius))
+  const unsafe=n.speed>safeEntrySpeed
+  line(atlas[near].name.toUpperCase()+'   /   APPROACH',26,55,'#73efe4',41)
+  line('ALT '+gap+' km   •   SPEED '+Math.round(n.speed)+' km/s',26,115)
+  line(unsafe?'IMPACT RISK   •   DISENGAGE WARP':gap<=40?'DESCENT AVAILABLE':'CRUISE TO DESCENT',26,171,unsafe?'#ff8356':'#ffcd76')
+  line(unsafe?'Stop thrust • Entry limit 80 km/s':session?'Left grip to land':'L  /  Land',26,242)
+  tex.needsUpdate=true;return
+ }
  if(chart>1&&n.records?.[chart-2]!=null)return logPage(line,n)
  if(chart){
   const parent=n.far?abyss:b.parent
@@ -176,15 +195,15 @@ function solarHUD(line){
   line(atlas[parent].name.toUpperCase()+'  /  ORBIT CHART',373,53,'#72f4e6')
   line(b.name+'   '+dist+' km',373,108)
   line(n.visited.length+' VISITED   '+(n.scans||[]).length+' SCANNED',373,168,'#ffc573')
-  line(n.records?.length?'Chart again  •  Archive':session?'Stick ◀ ▶  •  Trigger to go':'N / P Target  •  G Guide',373,236,'#c4def7',30)
+  line(n.records?.length?'Chart again  •  Archive':session?'Grip + R stick   •   RT Guide':'N / P Target  •  G Guide',373,236,'#c4def7',30)
  }else{
   line(b.name.toUpperCase(),26,48,'#72f4e6',b.name.length>14?30:36)
   line(dist+' km',443,48)
   line(Math.round(n.speed)+' km/s',767,48,'#ffc573',31)
   line((link&&remoteHold?'PILOT ON HOLD':paused?'PAUSED':walking?'DECK':n.mode.toUpperCase())+'   /   '+(n.auto?'GUIDED':'MANUAL')+'   /   '+(battle.warp?'WARP':'CRUISE'),26,102)
   line('ENERGY '+Math.floor(s.energy)+'/'+s.cap+'    '+powers[battle.power].toUpperCase()+'    '+role.toUpperCase(),26,154,'#bbd9ee',31)
-  line(n.anchor===gateId(n)?'A / O   •   ENTER WORMHOLE':n.offer>0?(session?'BELT • R STICK UP TO ENTER':'BELT • K TO SALVAGE'):timer>0?notice:(n.anchor>=0?'ORBIT  '+atlas[n.anchor].name.toUpperCase():'DEEP SPACE')+'    •    '+n.visited.length+'/'+atlas.length+' VISITED',26,211,'#ffc573',31)
-  line(n.far?'THE VEIL   •   Select Return Passage to exit':n.research?(session?'Y Lab   L grip Land   RT Guide':'H Lab    •    L Land    •    G Guide'):session&&role==='Gunner'?'Right trigger  •  Scan orbit':session?'RT Guide   LT Warp   L grip Land   L click EVA':'Guide / Stop    •    Steer to fly manually',26,265,'#70e2dd',28)
+  line(n.anchor===gateId(n)?'A / O   •   ENTER WORMHOLE':n.offer>0?(session?'BELT • R GRIP + L STICK UP':'BELT • K TO SALVAGE'):timer>0?notice:(n.anchor>=0?'ORBIT  '+atlas[n.anchor].name.toUpperCase():'DEEP SPACE')+'    •    '+n.visited.length+'/'+atlas.length+' VISITED',26,211,'#ffc573',31)
+  line(n.anchor>0&&!singular(n.anchor)&&!canLand(n)?gearFor(atlas[n.anchor].name)+(session?' • Y Lab':' • H Lab'):n.anchor>0&&!singular(n.anchor)?(session?'Left grip LAND   •   R grip + stick Target':'L Land    •    J EVA    •    N / P Target'):n.far?'THE VEIL   •   Select Return Passage to exit':n.research?(session?'Y Lab   L grip Land   RT Guide':'H Lab    •    L Land    •    G Guide'):session&&role==='Gunner'?'Right trigger  •  Scan orbit':session?'RT Guide   LT Warp   L grip Land   L click EVA':'Guide / Stop    •    Steer to fly manually',26,265,'#70e2dd',28)
  }
  tex.needsUpdate=true
 }
