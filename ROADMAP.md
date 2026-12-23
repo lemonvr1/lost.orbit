@@ -33,3 +33,9 @@ This release adds the larger cruiser, separate Quest movement and turning contro
 - A private WebSocket test checked the host gate, guest restrictions, a gunner joining a phase-three fight in progress, AI pause, docking, cargo and snapshot acknowledgments.
 - A separate headless Chromium run checked PIN rejection and acceptance, model creation for 41 entries, scenario launch actions, six hull selections, spawning, removal, resource overrides, selected orbit and landing replays and simulated controller keypad input.
 - The browser tests ran locally with software rendering where images were captured. No physical Quest, public internet room, real network impairment, hardware benchmark or live GitHub deployment was tested. On a headset, verify controller focus and comfort, check performance in the densest scenes and repeat a three-player trip before public release.
+
+## Liftoff
+
+- Added reverse approaches to all 37 landing sites, including cloud decks and the six Veil worlds. Precision landings remain available.
+- Replaced timed departures with pilot thrust, local gravity, coasting and pad recovery. The 72-meter clearance zone maps into the existing orbital scale.
+- Added shared climb instruments, engine sound, pad wash and height markers. The Reduced motion setting suppresses debris.

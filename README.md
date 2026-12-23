@@ -1,15 +1,26 @@
-# LOST ORBIT • Flight Update 01
+# LOST ORBIT • Liftoff
 
 Campaign starts on Earth. Choose Solar System for unrestricted flight with your Checkpoint 4 save, or Training circuit for the gate course. The three solo saves are separate on the same browser origin. Crew runs start fresh and are temporary. The pilot selects the mode before hosting.
 
-## Try the new flight controls
+## Back in and lift off
 
-1. Pick Solar System • Free landings to test any planet or moon immediately. In Campaign, Venus needs the Pressure shell and Mercury needs the Thermal radiator.
-2. On Quest, hold the right grip and flick the right stick sideways to select a world. Release the grip and center both sticks. Tap the right trigger to let Guide bring you into orbit. Squeeze the left grip to start descent.
-3. Hold the left stick forward to brake. Nudge left to center the marker, then ease off sideways input as it reaches the band. After touchdown press A to open the hatch.
-4. Walk and strafe with the left stick. Turn with the right. The same controls work on the 10 × 16 meter flight deck. Use B to launch from the surface or switch between seat and deck in flight.
+1. Choose Solar System • Free landings. In Campaign, research and equip the destination kit first. Earth is always open.
+2. On Quest, hold right grip and flick the right stick sideways to select a world. Release the grip and center both sticks. Tap the right trigger for Guide. Wait until you reach orbit around your selection.
+3. Hold the **left stick back** to lower the ship. Release to hover. The pad aligns the ship and slows it near the ground. Once down, center the stick and press A to open the hatch.
+4. Press **B** to bring the crew aboard and arm the engines. Hold the **left stick forward** to climb through 72 game meters. Center it when the orbit display returns. Press B on the pad to get back out.
 
-For a manual approach, fly toward the surface in cruise. Inside 40 game km, squeeze left grip or press L. Contact at 80 game km/s or less starts the same landing challenge. A faster hit destroys the ship. This applies to the planet you actually hit, even when you selected another destination. Warp and Overdrive at full thrust both exceed the limit. Guide slows down automatically.
+| Pilot action | Keyboard | Touch |
+|---|---|---|
+| Approach selected orbit | G | Guide |
+| Back in | Hold ↓ | Hold Reverse |
+| Open hatch | Q | Open door |
+| Board and arm | L | Launch |
+| Power the climb | Hold W or ↑ | Hold ▲ |
+| Cancel while grounded | L | Exit on pad |
+
+The first 72 meters are a local launch zone. The map compresses the remaining distance to orbit. Throttle builds gradually against local gravity. Very small moons have a minimum downward pull during launch. Cut power early and the ship coasts, then falls if it lacks the speed to clear the zone. The pad brakes the final drop. Add thrust again to recover.
+
+For a free approach in cruise, turn the nose away from a world and reverse into it. Tail-first contact at up to 80 game km/s starts the assisted descent even if another destination is selected. Faster collisions destroy the ship. Nose-first entry, left grip or L still starts the precision challenge. Inside 40 game km you can use left grip or L without touching the surface.
 
 ## Crew and saves
 
@@ -174,15 +185,15 @@ Every second rock cleared yields one ore. A rescued pod gives three ore, a gold 
 
 1. Open the door using the cyan switch, Q or Quest A. Wait for the hiss and doors to clear. Walk straight to the amber beacon for one ore.
 2. Open Lab with H or Quest Y. Move the cyan marker under amber with A/D, the minus and plus buttons or the left stick. Use Enter, Record or Quest A twice, retuning between readings.
-3. Confirm the blueprint to craft lunar dust seals with one ore. The kit equips and selects the Moon. Close Lab, launch with L or Quest B, then use Guide to reach orbit.
+3. Confirm the blueprint to craft lunar dust seals with one ore. The kit equips and selects the Moon. Close Lab, arm with L or Quest B, hold W or the left stick forward until clear, then use Guide to reach orbit.
 4. Land manually. Open the Moon airlock and collect its surface beacon to start Venus research. Continue to Mercury, Mars and the other destinations. The campaign includes 30 kits. These are permanent destination unlocks. An EVA sample gives ore but does not complete a surface expedition.
 5. If short of ore, scan a previously unscanned orbit, recover a beacon or use Mining on deck. Revisit Earth if necessary. The lab is available outside the ship or while stopped at the controls, away from solar danger. The pilot runs the lab in crew mode. Everyone can collect samples and view progress.
 
-## Manual landing
+## Precision landing
 
 From stable orbit, select Land. Align the white marker with the green band using A/D or left stick horizontal. Release steering near the center to settle drift. Hold W, the up arrow on screen or forward on the left stick to brake. Backward increases descent speed.
 
-Touch down within 2.5 game meters of center with downward speed at or below 2.8 m/s and sideways speed at or below 1.8 m/s. The pilot controls landing for everyone. A hard impact, excessive drift or a missed pad destroys the ship. The crew respawns in Earth orbit with research, equipped kits and sample history retained. Loose ore is lost. Launch from the surface remains automatic.
+Touch down within 2.5 game meters of center with downward speed at or below 2.8 m/s and sideways speed at or below 1.8 m/s. The pilot controls landing for everyone. A hard impact, excessive drift or a missed pad destroys the ship. The crew respawns in Earth orbit with research, equipped kits and sample history retained. Loose ore is lost.
 
 ## Expedition controls
 
@@ -197,12 +208,13 @@ Touch down within 2.5 game meters of center with downward speed at or below 2.8 
 | Jump on foot | Space | A |
 | Enter or exit rover | F | Right trigger |
 | Rise or descend in space | Hold Space or V | Right stick up or down |
-| Return the crew to orbit | L | B |
+| Board the crew and arm the engines | L | B |
+| Thrust during liftoff | Hold W | Hold left stick forward |
 | Respawn after ship loss | L | B |
 
 Touch controls switch with the activity. Sprint is a toggle on touchscreens. Exit the airlock before jumping or deploying a rover. Head toward the amber beacon to recover a sample. During EVA, rise about three meters to reach it. The crew gets one ore for the first recovery in each site's surface and EVA activities. A rover deploys at your position on the ground.
 
-Landing loads a local, bounded site with manual touchdown and automatic launch. The four gas and ice giants have fictional cloud stations with artificial gravity. Other sites use approximate vertical gravity with assisted jumps on tiny moons. Decorative rocks do not block movement. Ground exploration is limited to 59 meters from the site center, stations to 33 meters, and EVA to 28 meters horizontally. EVA has assisted braking. This build does not simulate planet-wide terrain, orbital physics or suit survival.
+Landing loads a local, bounded site with assisted or precision touchdown and powered launch. The four gas and ice giants have fictional cloud stations with artificial gravity. Other sites use approximate vertical gravity with assisted jumps on tiny moons. Decorative rocks do not block movement. Ground exploration is limited to 59 meters from the site center, stations to 33 meters, and EVA to 28 meters horizontally. EVA has assisted braking. This build does not simulate planet-wide terrain, orbital physics or suit survival.
 
 ## Solar heat
 
@@ -218,7 +230,7 @@ Free flight starts near Earth with the Moon selected. Choose Guide to turn towar
 | Guide / stop | G | Right trigger as pilot |
 | Manual thrust / stop | T | Right stick click |
 | Turn / pitch | WASD or arrows on screen | Right stick |
-| Manual forward, reverse and strafe | Use T for forward thrust | Left stick, release to stop |
+| Manual forward, reverse and strafe | T for forward thrust, hold ↓ to reverse | Left stick, release to stop |
 | Warp | R | Left trigger |
 | Overdrive | Space | A |
 | Orbital chart | M | Right grip |
@@ -231,13 +243,13 @@ The cyan ring marks the destination until arrival. On the chart the selected bod
 
 The Sun, eight planets, Pluto and 22 moons are represented. Distances shown in km are game units. Sizes, speeds, periods, colors and orbit shapes are illustrative. Arrival holds an offset from the selected body. Rings are visual. See ROADMAP.md for the remaining work.
 
-## Installing Flight Update 01
+## Installing Liftoff
 
-Use one ZIP. For an existing copy of LostOrbit_Render_Ready.zip, extract LostOrbit_Flight1_Update.zip over the repository root. Add capture.js, cruiser.js and horizon.js. Replace README.md, ROADMAP.md, bridge.js, cosmos.js, crew.js, expedition.js, game.js, index.html, lobby.js, models.js, navigation.js, solar.js, surface.js, test.cjs and worlds.js. Remove nothing. Leave the existing Dockerfile in place.
+LostOrbit_Liftoff.zip contains the full public build. Extract the contents into the Lost Orbit repository root and replace matching files. Keep index.html and Dockerfile at the top level. No files need to be removed. To review or undo an update, keep the earlier Git commit.
 
-For a new repository, extract LostOrbit_Flight1_Render.zip. Commit the extracted files with index.html and Dockerfile at the top level. On Render, keep the existing Docker service settings in RENDER_SETUP.txt. For GitHub Pages, publish main from /(root). Use the published HTTPS address for WebXR. Reload every crew member's page after deployment.
+Keep the existing Render Docker settings in RENDER_SETUP.txt. For GitHub Pages, publish main from /(root). Use the published HTTPS address for WebXR. Reload every crew member’s page after deployment. Solo saves stay in the same browser on the same origin. A save from the previous timed launch resumes on the pad.
 
-To revert, leave the crew, unpack LostOrbit_Flight1_Rollback.zip over the repository root and remove capture.js, cruiser.js and horizon.js. The rollback restores the prior public files. Browser saves are separate from these archives.
+Run `node test.cjs` to check the game logic locally. No package installation is required for that test.
 
 ## Crew flight
 

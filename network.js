@@ -15,7 +15,7 @@ function acceptInput(m,seat,id){
 function sampleState(s,b){
  const n=s.nav,t=n?.trip,h=n?.belt?.hunt
  return JSON.stringify([s.x,s.y,s.energy,s.cap,s.lap,n?.anchor,n?.target,n?.pos,n?.yaw,n?.pitch,n?.drive,n?.far,n?.dead,
-  n?.sequence?.kind,t?.id,t?.phase,t?.port?.lock,t?.wreck?.step,t?.hatch,t?.people,s.teamOps?.deck,
+  n?.sequence?.kind,t?.id,t?.phase,t?.alt,t?.climb,t?.throttle,t?.retro,t?.port?.lock,t?.wreck?.step,t?.hatch,t?.people,s.teamOps?.deck,
   b.hp,b.shield,b.wing,b.ore,b.power,b.kills,b.docked,n?.wallet,n?.scans,n?.samples,n?.trophies,h?.id,h?.phase,h?.hp])
 }
 function acceptFrame(m,data,time){

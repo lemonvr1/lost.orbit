@@ -375,14 +375,23 @@ function update(time){
  if(!paused){
   if(labOpen||crewOpen){rx=ry=dx=dy=0}
   if(s.nav?.sequence){if(!link)stepCut(dt)}
-  else if(s.nav?.trip)updateField(dt,dx,dy,time,rx)
+  else if(s.nav?.trip){
+   if(!session&&!crewOpen&&!labOpen){
+    if(s.nav.trip.phase==='descent'&&keys.has('arrowdown'))dy=-1
+    if(s.nav.trip.phase==='ascent'&&keys.has('arrowup'))dy=1
+   }
+   updateField(dt,dx,dy,time,rx)
+  }
   else if(s.nav?.dead){}
   else if(walking){
    const walkSpeed=deckLow?.9:keys.has('shift')?3.1:1.6;rig.translateX(dx*dt*walkSpeed);rig.translateZ(-dy*dt*walkSpeed)
    rig.position.x=T.MathUtils.clamp(rig.position.x,-4.4,4.4)
    rig.position.z=T.MathUtils.clamp(rig.position.z,-.28,12.4)
   }else if(!link){
-   if(session&&s.nav&&!s.nav.belt){
+   if(!session&&s.nav&&!s.nav.belt){
+    const reverse=keys.has('arrowdown')&&!labOpen&&!crewOpen
+    tick(dt,dx,dy,0,reverse?-1:0)
+   }else if(session&&s.nav&&!s.nav.belt){
     if(selecting)rx=ry=dx=dy=0
     tick(dt,rx,ry,dx,dy)
    }else tick(dt,dx,dy)
@@ -399,7 +408,7 @@ function update(time){
   panel.scale.setScalar(scale)
   panel.position.y=navigator.maxTouchPoints?1.18:1.03
  }else panel.scale.setScalar(1)
- fieldUI();labButtons();renderSite();updateLabPanel();titanVisual();stanceUI(dt);poseCrew(dt);beltButtons();drawBoarding();boardingUI();drawWorlds();renderCosmos(time);cosmosUI();huntButtons();drawPorts();portUI()
+ fieldUI();labButtons();renderSite();updateLabPanel();titanVisual();stanceUI(dt);poseCrew(dt);beltButtons();drawBoarding();boardingUI();drawWorlds();renderLift();renderCosmos(time);cosmosUI();huntButtons();drawPorts();portUI()
  if(s.nav?.hot&&!s.nav.trip){scene.background.set(s.nav.dead?0x691d14:0x491617);if(s.nav.dead)universe.visible=false}
  if(time>=hudTime){hud();hudTime=time+90}
  drawRadio(time,dt)

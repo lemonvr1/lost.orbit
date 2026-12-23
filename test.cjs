@@ -386,3 +386,42 @@ console.log('Both crossings, six new routes, kits, escape and two losses passed'
  for(const i of [0,1])assert(Math.abs((b[i]-a[i])-(c[i]-b[i]))<.00001)
  console.log('Mercury and Venus cruise, warp and overdrive, split sticks and continuous Vesper release passed')
 }
+
+{
+ const {armLaunch,backDown,liftStep,clearance}=require('./expedition')
+ const landable=atlas.map((_,id)=>id).filter(id=>id>0&&![nearGate,farGate,abyss].includes(id))
+ assert.equal(landable.length,37)
+ for(const id of landable){
+  const {name,radius}=atlas[id]
+  for(const hz of [15,60,90,120]){
+   const dt=1/hz
+   for(const warp of [true,false]){
+    const n=newNav(),center=ephemeris(0)[id]
+    Object.assign(n,{anchor:-1,far:id>=abyss,yaw:Math.PI,pos:[center[0],center[1],center[2]+radius+20]})
+    for(let k=0;k<hz&&!n.contact;k++)navTick(n,dt,0,0,warp,0,()=>{},0,-1)
+    assert.equal(n.contact?.id,id,name)
+    assert(n.contact.tailFirst)
+    assert.equal(n.contact.crash,warp)
+   }
+   const t=expedition(id,name,false)
+   Object.assign(t,{retro:true,offset:0,sink:0})
+   for(let k=0;k<hz;k++)backDown(t,dt,-1)
+   for(let k=0;k<hz*2;k++)backDown(t,dt,0)
+   assert(t.alt>0&&t.alt<32&&t.sink<.01)
+   for(let k=0;k<hz*10&&t.alt>0;k++)backDown(t,dt,-1)
+   assert.equal(t.phase,'outside')
+   t.people.Pilot.sample=true
+   armLaunch(t)
+   for(let k=0;k<hz*5;k++)assert(!liftStep(t,dt,0))
+   assert(t.alt===0&&t.people.Pilot.sample)
+   for(let k=0;k<Math.ceil(hz*.42);k++)liftStep(t,dt,1)
+   assert(t.alt>0&&t.climb>0)
+   for(let k=0;k<hz*20&&t.alt>0;k++)assert(!liftStep(t,dt,0))
+   assert.equal(t.alt,0)
+   let clear=false
+   for(let k=0;k<hz*9&&!clear;k++)clear=liftStep(t,dt,1)
+   assert(clear&&t.alt===clearance&&t.climb>0,name)
+  }
+ }
+ console.log('37 sites at 15, 60, 90 and 120 Hz passed reverse entry, warp impact, hover, touchdown, cut-off, recovery and liftoff')
+}

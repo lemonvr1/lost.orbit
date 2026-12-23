@@ -69,7 +69,7 @@ function setMode(solar){
 function uiMode(){
  const solar=!!s.nav
  $('mode').value=s.nav?.research?'campaign':solar?'solar':'training';$('mode').disabled=!!peer
- $('description').textContent=s.nav?.research?'Start on Earth. Open the hatch, collect the amber beacon, then use the Lab to study the Moon and craft gear.':solar?'No kits needed. Guide to orbit and choose Land, or fly in at cruise speed. Warp impacts destroy the ship.':'Clear six gates, dodge raiders and dock at Station 07.'
+ $('description').textContent=s.nav?.research?'Start on Earth. Open the hatch, collect the amber beacon, then use the Lab to study the Moon and craft gear.':solar?'No kits needed. Guide to orbit and hold reverse to land. Hold forward to lift off after boarding. Warp impacts destroy the ship.':'Clear six gates, dodge raiders and dock at Station 07.'
  for(const id of [...solarButtons,'target'])$(id).hidden=!solar
  $('pulse').textContent=solar?'Scan':'Pulse'
  $('warp').textContent='Warp'
@@ -107,6 +107,16 @@ function flySolar(dt,dx,dy,side=0,forward=0){
   if(n.drive||n.boost||!Math.hypot(side,forward))delete n.entryBlocked
   else side=forward=0
  }
+ // Pulling back from the selected orbit aligns the aft thrusters with
+ // the surface. Outside orbit, normal reverse flight uses swept contact.
+ if(n.releaseLift){
+  if(forward>.16||keys.has('w')||keys.has('arrowup'))forward=dy=0
+  else delete n.releaseLift
+ }
+ if(n.anchor>0&&n.anchor===n.target&&!singular(n.anchor)&&!n.drive&&!n.boost&&!battle.warp&&forward<-.45&&Math.abs(side)<.6){
+  startApproach(n,n.anchor,0,false,true)
+  return
+ }
  const range=length3(n.pos)
  const warm=n.hot
  navTick(n,dt,dx,dy,battle.warp,battle.power,i=>{
@@ -119,7 +129,7 @@ function flySolar(dt,dx,dy,side=0,forward=0){
  },side,forward)
  if(n.contact){
   const hit=n.contact;delete n.contact
-  startApproach(n,hit.id,hit.crash?hit.speed:0)
+  startApproach(n,hit.id,hit.crash?hit.speed:0,false,hit.tailFirst)
   return
  }
  if(!n.far&&!n.crossed&&(range-2650)*(length3(n.pos)-2650)<=0){
@@ -172,7 +182,7 @@ function solarHUD(line){
   line(atlas[near].name.toUpperCase()+'   /   APPROACH',26,55,'#73efe4',41)
   line('ALT '+gap+' km   •   SPEED '+Math.round(n.speed)+' km/s',26,115)
   line(unsafe?'IMPACT RISK   •   DISENGAGE WARP':gap<=40?'DESCENT AVAILABLE':'CRUISE TO DESCENT',26,171,unsafe?'#ff8356':'#ffcd76')
-  line(unsafe?'Stop thrust • Entry limit 80 km/s':session?'Left grip to land':'L  /  Land',26,242)
+  line(unsafe?'Stop thrust • Entry limit 80 km/s':session?'Back in  •  Left grip for pad':'Hold ↓ to reverse  •  L for pad',26,242)
   tex.needsUpdate=true;return
  }
  if(chart>1&&n.records?.[chart-2]!=null)return logPage(line,n)
@@ -203,7 +213,7 @@ function solarHUD(line){
   line((link&&remoteHold?'PILOT ON HOLD':paused?'PAUSED':walking?'DECK':n.mode.toUpperCase())+'   /   '+(n.auto?'GUIDED':'MANUAL')+'   /   '+(battle.warp?'WARP':'CRUISE'),26,102)
   line('ENERGY '+Math.floor(s.energy)+'/'+s.cap+'    '+powers[battle.power].toUpperCase()+'    '+role.toUpperCase(),26,154,'#bbd9ee',31)
   line(n.anchor===gateId(n)?'A / O   •   ENTER WORMHOLE':n.offer>0?(session?'BELT • R GRIP + L STICK UP':'BELT • K TO SALVAGE'):timer>0?notice:(n.anchor>=0?'ORBIT  '+atlas[n.anchor].name.toUpperCase():'DEEP SPACE')+'    •    '+n.visited.length+'/'+atlas.length+' VISITED',26,211,'#ffc573',31)
-  line(n.anchor>0&&!singular(n.anchor)&&!canLand(n)?gearFor(atlas[n.anchor].name)+(session?' • Y Lab':' • H Lab'):n.anchor>0&&!singular(n.anchor)?(session?'Left grip LAND   •   R grip + stick Target':'L Land    •    J EVA    •    N / P Target'):n.far?'THE VEIL   •   Select Return Passage to exit':n.research?(session?'Y Lab   L grip Land   RT Guide':'H Lab    •    L Land    •    G Guide'):session&&role==='Gunner'?'Right trigger  •  Scan orbit':session?'RT Guide   LT Warp   L grip Land   L click EVA':'Guide / Stop    •    Steer to fly manually',26,265,'#70e2dd',28)
+  line(n.anchor>0&&!singular(n.anchor)&&!canLand(n)?gearFor(atlas[n.anchor].name)+(session?' • Y Lab':' • H Lab'):n.anchor>0&&n.anchor===n.target&&!singular(n.anchor)&&!battle.warp?(session?'Pull left stick back to land   •   Grip for pad':'Hold ↓ to back in    •    L for precision pad'):n.anchor>0&&!singular(n.anchor)?(session?'Left grip LAND   •   R grip + stick Target':'L Land    •    J EVA    •    N / P Target'):n.far?'THE VEIL   •   Select Return Passage to exit':n.research?(session?'Y Lab   L grip Land   RT Guide':'H Lab    •    L Land    •    G Guide'):session&&role==='Gunner'?'Right trigger  •  Scan orbit':session?'RT Guide   LT Warp   L grip Land   L click EVA':'Guide / Stop    •    Steer to fly manually',26,265,'#70e2dd',28)
  }
  tex.needsUpdate=true
 }

@@ -89,3 +89,38 @@ function landingStep(t,dt,x,y){
  t.phase=t.failure?'crash':'outside'
 }
 if(typeof module!=='undefined')module.exports.landingStep=landingStep
+
+// Local flight uses game meters. A tail-first approach engages the pad's
+// lateral lock. Reverse commands a sink rate, with a flare near the ground.
+const clearance=72
+function backDown(t,dt,input){
+ const pull=Math.max(0,Math.min(1,-input))
+ const limit=Math.min(7,1.65+t.alt*.46)
+ t.sink+=(limit*pull-t.sink)*(1-Math.exp(-dt*(input>0?10:5)))
+ t.alt=Math.max(0,t.alt-t.sink*dt)
+ if(t.alt<.015&&pull>0)t.alt=0
+ if(t.alt===0){
+  t.phase='outside';t.time=0;t.sink=0
+ }
+}
+function armLaunch(t){
+ Object.assign(t,{phase:'ascent',time:0,alt:0,climb:0,throttle:0,offset:0,drift:0,sink:0,hatch:0,opening:false})
+ for(const [i,p] of Object.values(t.people).entries()){
+  Object.assign(p,explorer(i),{running:false,low:false,sample:p.sample})
+ }
+}
+function liftStep(t,dt,input){
+ // Older saves can contain a timed launch. Resume those safely on the pad.
+ if(!Number.isFinite(t.climb))armLaunch(t)
+ const throttle=Math.max(0,Math.min(1,input))
+ const gravity=Math.max(1.4,t.gravity)
+ t.throttle+=(throttle-t.throttle)*(1-Math.exp(-dt*5))
+ if(t.throttle<.001)t.throttle=0
+ // The pad's retrorockets arrest a falling ship before it hits the deck.
+ const brake=Math.sqrt(2*7*Math.max(0,t.alt))+1.2
+ t.climb=Math.max(-brake,Math.min(21,t.climb+dt*(18*t.throttle-gravity)))
+ t.alt=Math.max(0,Math.min(clearance,t.alt+t.climb*dt))
+ if(!t.alt)t.climb=0
+ return t.alt===clearance
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{backDown,armLaunch,liftStep,clearance})

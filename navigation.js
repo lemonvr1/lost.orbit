@@ -139,7 +139,8 @@ function navTick(n,dt,dx,dy,warp,power,arrival,stickX=0,stickY=0){
    })
    n.pos=plus(n.pos,dir,step);n.speed=step/dt
    if(hit>0&&!singular(hit)&&!n.auto){
-    n.contact={id:hit,speed:rate,crash:rate>safeEntrySpeed}
+    const tailFirst=stickY<-.16&&dot(heading(n),norm(minus(n.pos,p[hit])))>.25
+    n.contact={id:hit,speed:rate,crash:rate>safeEntrySpeed,tailFirst}
     n.drive=false;n.boost=0;n.speed=0;n.anchor=n.target=hit
    }
   }

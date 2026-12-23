@@ -89,8 +89,7 @@ function renderSite(){
  wasOut=true
  drawApproach(t)
  const descent=t.phase!=='outside'
- const fraction=Math.min(1,t.time/3)
- const height=t.phase==='descent'?(t.alt??32):t.phase==='ascent'?32*fraction**2:0
+ const height=t.phase==='descent'||t.phase==='ascent'?t.alt??0:0
  if(!t.port&&!t.wreck&&!t.eva&&cachedSite!==t.name)buildSite(t)
  ship.visible=!descent;site.visible=!t.eva
  if(!t.eva){
@@ -115,6 +114,7 @@ function renderSite(){
  })
  strip.visible=false
  if(descent){
+  rig.rotation.y=0
   rig.position.set(seats[roles.indexOf(role)].seat.position.x,1.6+height,0)
   cabin.position.y=height;panel.position.y+=height
   for(const {seat} of seats)seat.position.y=height
@@ -128,11 +128,12 @@ function renderSite(){
  }
 }
 function resetCabin(){
+ panel.position.y=1.03
  cabin.position.y=0
  for(const {seat} of seats)seat.position.y=0
 }
 
-function startApproach(n,id,impact=0,eva=false){
+function startApproach(n,id,impact=0,eva=false,retro=false){
  n.anchor=n.target=id;n.drive=n.auto=false;n.boost=n.speed=0
  battle.warp=false;chart=false;fieldInputs={};pending={};sprinting=false
  const name=atlas[id].name
@@ -142,6 +143,7 @@ function startApproach(n,id,impact=0,eva=false){
  }
  delete n.entryBlocked
  const t=n.trip=expedition(id,name,eva)
+ if(retro&&!impact&&!eva)Object.assign(t,{retro:true,offset:0,sink:0})
  if(impact){
   t.phase='crash';t.alt=0;t.failure='IMPACT • '+name.toUpperCase();t.impact=Math.round(impact)
   battle.hp=battle.shield=0;battle.wing=false
@@ -166,6 +168,9 @@ function excursion(op){
   if(t.port&&op==='return'){if(!link)finishTrip();return}
   if(t.port&&op==='rover')return
   if(t.wreck&&op==='return'){leaveWreck();return}
+  if(t.phase==='ascent'&&op==='return'&&!link&&t.alt===0){
+   t.phase='outside';t.time=0;t.throttle=0;save();return
+  }
   if(t.phase!=='outside')return
   if(t.wreck&&(op==='jump'||op==='rover'))return
   if(op==='door'&&t.hatch===1&&(t.wreck||t.id===home&&!t.eva)){pending.use=true;return}
@@ -173,7 +178,10 @@ function excursion(op){
   if(op==='sprint'){sprinting=!sprinting;return}
   if(op==='return'&&!link){
    if(t.eva)finishTrip()
-   else{t.phase='ascent';t.time=0}
+   else{
+    pending={};fieldInputs={};sprinting=false
+    armLaunch(t);signal('IGNITION READY',250);save()
+   }
   }else if(op==='jump'||op==='rover')pending[op]=true
   return
  }
@@ -194,8 +202,11 @@ function finishTrip(){
  const n=s.nav
  if(n.trip?.phase==='ascent'&&n.anchor>0){
   const center=ephemeris(n.t)[n.anchor]
-  n.pos=plus(center,norm(minus(n.pos,center)),standOff(n.anchor))
-  n.speed=0
+  const up=norm(minus(n.pos,center))
+  n.pos=plus(center,up,standOff(n.anchor))
+  n.yaw=Math.atan2(-up[0],-up[2]);n.pitch=Math.asin(up[1])
+  n.speed=0;n.mode='Holding';n.releaseLift=true
+  signal('ORBIT  /  '+n.trip.name.toUpperCase(),740)
  }
  n.trip=null;n.drive=false;n.auto=false;pending={};fieldInputs={}
  save()
@@ -215,12 +226,23 @@ function updateField(dt,dx,dy,time,turnStick=0){
   if(link)return
   t.time+=dt
   if(t.phase==='dock')dockStep(t,dt,dx)
-  else if(t.phase==='descent')landingStep(t,dt,dx,dy)
+  else if(t.phase==='descent'){
+   if(t.retro)backDown(t,dt,dy)
+   else landingStep(t,dt,dx,dy)
+   if(t.phase==='outside'){signal('CONTACT',286);save()}
+  }
   else if(t.phase==='crash'&&t.impact&&t.time>=2.6){
    n.trip=null;n.dead=true;n.loss='impact';n.impactBody=t.name;save()
   }else if(t.phase==='crash'&&!t.impact&&t.time>=2){
    n.trip=null;n.dead=true;excursion('return');signal('LANDING FAILED',155)
-  }else if(t.phase==='ascent'&&t.time>=3)finishTrip()
+  }else if(t.phase==='ascent'){
+   const clear=liftStep(t,dt,dy)
+   // Map the powered climb into the compressed orbital chart continuously.
+   const center=ephemeris(n.t)[t.id],up=norm(minus(n.pos,center))
+   const groundRange=atlas[t.id].radius+6.1
+   n.pos=plus(center,up,groundRange+(standOff(t.id)-groundRange)*(t.alt/clearance)**2)
+   if(clear)finishTrip()
+  }
   return
  }
  const cmd={type:'field',sprint:sprinting||keys.has('shift')||stickRun,turn:session?-turnStick:-dx,strafe:session?dx:0,forward:dy,vertical:stickLift+(+keys.has(' '))-(+keys.has('v')),...pending}
@@ -273,16 +295,17 @@ function fieldHUD(line){
  }else if(t){
   if(t.shop||t.port&&t.phase==='dock'||t.phase==='outside'&&t.hatch===1&&(t.port||atShop(t)))return portHUD(t,line)
   if(t.wreck)return boardingHud(t,line)
+  if(t.phase==='ascent'||t.phase==='descent'&&t.retro)return verticalHUD(t,line)
   if(['descent','crash'].includes(t.phase))return descentHUD(t,line)
   const p=t.people[role]
   if(t.phase==='outside'&&t.hatch<1){
    line(t.name.toUpperCase()+'  /  AIRLOCK',30,76,'#72f4e6')
    line(t.opening?'OPENING…':session?'A  •  OPEN DOOR':'Q  •  OPEN DOOR',30,159,'#ffcd75',46)
-   line('Walk forward when clear',30,234)
+   line(t.eva||link?'Walk forward when clear':session?'Walk out or press B to launch':'Walk out or press L to launch',30,234,undefined,31)
    tex.needsUpdate=true;return
   }
   line(t.name.toUpperCase()+'  /  '+(t.eva?'SPACEWALK':t.station?'CLOUD STATION':p.ride?'ROVER':p.low?'CROUCH':p.running?'SPRINT':'SURFACE'),20,48,'#72f4e6',35)
-  line(t.phase==='outside'?'GRAVITY '+t.gravity+' m/s²     ORE '+battle.ore:t.phase.toUpperCase()+'   '+Math.ceil(3-t.time)+' s',20,110)
+  line('GRAVITY '+t.gravity+' m/s²     ORE '+battle.ore,20,110)
   if(t.id===home&&!t.eva&&(p.sample||t.hint>t.time||t.welcome>t.time)){
    const d=Math.hypot(p.x,p.z+24)
    line(t.welcome>t.time?'Family: We missed you! Come back soon.':d<4?(session?'Right stick click to say hi':'Q   /   SAY HI TO FAMILY'):'HOME   '+Math.ceil(d)+' m  •  Past the beacon',20,165,'#ffcf84',31)
@@ -301,12 +324,12 @@ function fieldHUD(line){
  tex.needsUpdate=true
 }
 let sprinting=false,stickRun=false
-const fieldKeys=['door','sprint','land','eva','return','rover','jump','down']
-for(const id of fieldKeys)$(id).onclick=()=>excursion(id)
+const fieldKeys=['reverse','door','sprint','land','eva','return','rover','jump','down']
+for(const id of fieldKeys)if(id!=='reverse')$(id).onclick=()=>excursion(id)
 let lastUI=''
 function fieldUI(){
  const n=s.nav,t=n?.trip
- const id=[!!t?.shop,!!n,!!t?.wreck,!!n?.belt,t?.hatch<1,t?.phase,t?.eva,n?.dead,role,walking,paused,session!=null].join('/')
+ const id=[!!t?.shop,!!n,!!t?.wreck,!!n?.belt,t?.hatch<1,t?.retro,t?.phase,t?.phase==='ascent'&&t.alt>0,t?.eva,n?.dead,role,walking,paused,session!=null].join('/')
  if(id===lastUI)return
  lastUI=id;uiMode()
  const special=t||n?.dead
@@ -317,8 +340,9 @@ function fieldUI(){
  }
  for(const name of fieldKeys)$(name).hidden=true
  $('door').textContent='Open door'
- if(!special&&n&&!walking&&!link)$('land').hidden=$('eva').hidden=false
- if(!special&&n)$('help').textContent='G Guide / stop   ·   L Land   ·   J Spacewalk   ·   M Chart   ·   R Warp'
+ if(!special&&n&&!walking&&!link)$('land').hidden=$('eva').hidden=$('reverse').hidden=false
+ $('reverse').textContent='Reverse'
+ if(!special&&n)$('help').textContent='G Guide   ·   ↓ Reverse   ·   L Precision land   ·   J EVA   ·   M Chart   ·   R Warp'
  if(special){
   $('return').hidden=!!link||!!(t&&t.phase!=='outside')
   $('return').textContent=n.dead?'Respawn':t.eva?'Board':'Launch'
@@ -331,6 +355,14 @@ function fieldUI(){
   $('help').textContent=n.dead?'L to respawn':'W / S Move   ·   A / D Turn   ·   L Return crew'
  }
  if(t?.phase==='descent')$('help').textContent='A / D Center the marker   ·   Hold W to brake   ·   S Faster'
+ if(t?.phase==='descent'&&t.retro){
+  $('reverse').hidden=!!link;$('reverse').textContent='Hold to descend'
+  $('help').textContent='Hold ↓ or S to descend   ·   Release to hover'
+ }
+ if(t?.phase==='ascent'){
+  $('return').hidden=!!link||t.alt>0;$('return').textContent='Exit on pad'
+  $('help').textContent='Hold W or ▲ for thrust   ·   L to exit on the pad'
+ }
  if(t?.phase==='outside'&&!t.eva)$('help').textContent='Q Door   ·   Z Crouch   ·   Shift Sprint   ·   Space Jump   ·   F Rover   ·   L Launch'
  document.querySelector('#touch [data-k=" "]').hidden=!!special
 }
@@ -385,7 +417,7 @@ function hiss(){
 }
 function drawApproach(t){
  vestibule.visible=t.phase==='outside'
- touchdown.visible=t.phase==='descent'
+ touchdown.visible=t.phase==='descent'||t.phase==='ascent'
  touchdown.position.set(-(t.offset||0),.08,-5)
  for(const {side,door} of doors)door.position.x=side*(1.18+2.39*(t.hatch??1))
  if(t.opening&&t.hatch<1&&!hissing)hiss()
@@ -449,4 +481,97 @@ function updateLabPanel(){
   const pt=switchPad.getWorldPosition(new T.Vector3())
   if(hands.some(h=>h.visible&&h.getWorldPosition(new T.Vector3()).distanceTo(pt)<.25))excursion('door')
  }
+}
+
+function verticalHUD(t,line){
+ const up=t.phase==='ascent',speed=up?t.climb||0:-t.sink
+ const total=up?clearance:32,alt=t.alt||0,level=alt/total
+ const accent=up?'#ffc76b':'#70f4df'
+ line((up?'LIFTOFF':'TAIL FIRST')+'   /   '+t.name.toUpperCase(),28,48,accent,36)
+ line((up?'THRUST '+Math.round(100*(t.throttle||0))+'%':'PAD LOCK'),738,48,'#cedfed',31)
+ line(alt.toFixed(1)+' m',27,121,'#ffffff',53)
+ line((speed>.05?'↑  ':speed<-.05?'↓  ':'')+Math.abs(speed).toFixed(1)+' m/s',392,117,'#ffffff',41)
+ line(up?'EXIT  '+total+' m':'PAD  0 m',764,115,accent,30)
+ ctx.fillStyle='#304862';ctx.fillRect(29,157,965,19)
+ ctx.fillStyle=accent;ctx.fillRect(29,157,965*level,19)
+ for(let i=1;i<16;i++){ctx.fillStyle='#091627';ctx.fillRect(29+965*i/16,157,3,19)}
+ ctx.fillStyle='#ffffff';ctx.fillRect(28+965*level,151,5,31)
+ const cue=up?(session?'Hold left stick forward':'Hold W or ▲')+(alt>0?' to climb':session?' to lift off  •  B Exit':' to lift off  •  L Exit'):
+  (session?'Pull left stick back':'Hold ↓ or S')+' to lower  •  Release to hover'
+ line(link?'Pilot at controls   /   '+t.name:cue,28,249,speed<-.2&&up?'#ff996e':'#c3e0f5',31)
+ tex.needsUpdate=true
+}
+
+// Lit guide pylons provide a stationary scale through the windshield.
+// All stripes share one draw call, including in stereo.
+const padFrame=group(outside)
+const stripes=new T.InstancedMesh(cube,material(white),120)
+const markerPart=new T.Object3D()
+let partCount=0
+function stripe(x,y,z,w,h,d,c,angle=0){
+ markerPart.position.set(x,y,z);markerPart.scale.set(w,h,d);markerPart.rotation.z=angle
+ markerPart.updateMatrix();stripes.setMatrixAt(partCount,markerPart.matrix)
+ stripes.setColorAt(partCount++,new T.Color(c))
+}
+for(const side of [-1,1]){
+ const x=side*8,z=-15
+ stripe(x,17,z,.83,35,.83,ink)
+ stripe(x,17,z+.48,.23,35,.12,steel)
+ stripe(x,35,z,1.36,.6,1.36,gold)
+ stripe(x,36,z,.24,1.55,.24,white)
+ for(let j=0;j<17;j++){
+  stripe(x,1+j*2,z+.59,j%4?1.05:1.75,.15,.32,j%4?cyan:gold)
+  stripe(x+side*.65,1.52+j*2,z,.15,2.35,.21,steel,side*(j%2?.51:-.51))
+ }
+ stripe(x+side*1.28,17,z,.23,35,.26,steel)
+ for(let j=0;j<10;j++)stripe(side*5.6,.09,-2-j*1.35,.16,.14,.82,j%2?gold:white)
+}
+stripes.count=partCount;padFrame.add(stripes)
+const wash=new T.InstancedMesh(rockGeo,new T.MeshBasicMaterial({color:0xcbecff,transparent:true,opacity:.45,depthWrite:false}),68)
+wash.frustumCulled=false;padFrame.add(wash)
+const exhaust=new T.PointLight(0x62dfff,0,17)
+padFrame.add(exhaust);exhaust.position.set(0,1,-6)
+let rumble
+function engineSound(level){
+ if(!audio||!$('sound').checked||paused||level<.01){
+  if(rumble){
+   rumble.gain.gain.setTargetAtTime(0,audio.currentTime,.045)
+   rumble.src.stop(audio.currentTime+.23);rumble=null
+  }
+  return
+ }
+ if(!rumble){
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
+  const buf=audio.createBuffer(1,audio.sampleRate,audio.sampleRate),samples=buf.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  src.buffer=buf;src.loop=true;filter.type='lowpass';gain.gain.value=0
+  src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.start()
+  rumble={src,filter,gain}
+ }
+ rumble.filter.frequency.setTargetAtTime(85+level*200,audio.currentTime,.06)
+ rumble.gain.gain.setTargetAtTime(.46*level,audio.currentTime,.07)
+}
+const flightNight=new T.Color(0x050b20)
+function renderLift(){
+ const t=s.nav?.trip
+ padFrame.visible=outside.visible&&!!t&&!t.port&&!t.wreck&&!t.eva&&['descent','ascent'].includes(t.phase)
+ const power=padFrame.visible?(t.phase==='ascent'?t.throttle||0:.56):0
+ engineSound(power)
+ if(!padFrame.visible)return
+ const fade=T.MathUtils.smoothstep(t.alt,24,66)
+ scene.background.lerp(flightNight,fade)
+ if(scene.fog)scene.fog.color.copy(scene.background)
+ if(fade>.88)sky.visible=true
+ const intensity=power*Math.max(0,1-t.alt/15)
+ exhaust.intensity=intensity*70
+ wash.visible=intensity>.02&&!$('quietMotion').checked
+ if(!wash.visible)return
+ wash.material.opacity=.55*intensity
+ for(let j=0;j<wash.count;j++){
+  const u=(j*.618+t.time*1.35)%1,a=j*2.4,r=2+u*12
+  markerPart.position.set(Math.sin(a)*r,.25+Math.sin(u*Math.PI)*(1+j%6*.42),Math.cos(a)*r-4)
+  markerPart.scale.setScalar(.15+.23*u);markerPart.scale.y*=.53
+  markerPart.updateMatrix();wash.setMatrixAt(j,markerPart.matrix)
+ }
+ wash.instanceMatrix.needsUpdate=true
 }
